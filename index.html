@@ -1,0 +1,449 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>دعم صناع الحياة — إسماعيلية</title>
+  <meta name="description" content="تطبيق ملف الدعم والتواصل لصناع الحياة إسماعيلية لإرسال رسائل الدعم للمتطوعين على واتساب بضغطة واحدة ومتابعة الإرسال من شيت الإكسيل." />
+
+  <!-- PWA & iOS Home Screen Meta -->
+  <meta name="theme-color" content="#0B4F6C" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="دعم صناع" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png" />
+  <link rel="icon" type="image/png" sizes="32x32" href="./icons/favicon-32.png" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
+
+  <!-- Arabic Font (with instant system fallback) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Sticky Header -->
+    <header class="app-header">
+      <div class="brand-group">
+        <img src="./icons/icon-192.png" alt="شعار دعم صناع الحياة" class="brand-logo" />
+        <div class="brand-text">
+          <h1 class="brand-title">دعم صناع الحياة</h1>
+          <p class="brand-sub">الدعم والتواصل • إسماعيلية</p>
+        </div>
+      </div>
+      <div class="header-actions">
+        <button type="button" class="list-pill-btn" id="activeListPill" aria-label="تغيير القائمة الحالية">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>
+          <span id="activeListNameLabel">القائمة الرئيسية</span>
+        </button>
+        <button type="button" class="icon-btn" id="openInstallGuideBtn" aria-label="طريقة التثبيت على الآيفون" title="تثبيت على الآيفون">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0-4-4m4 4 4-4"/><path d="M5 17v2a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-2"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Views -->
+    <main class="app-main">
+      <!-- ================= TAB 1: إرسال ================= -->
+      <section id="view-send" class="view active" role="tabpanel" aria-label="الإرسال">
+        <!-- Progress Card -->
+        <div class="progress-card" id="progressCard">
+          <div class="progress-top">
+            <div>
+              <p class="progress-label" id="progressListSubtitle">تقدّم الإرسال اليوم</p>
+              <p class="progress-count">
+                <span id="statSentHero">0</span>
+                <small>من <span id="statTotalHero">0</span></small>
+              </p>
+            </div>
+            <div class="progress-pct" id="statPctBadge">0%</div>
+          </div>
+          <div class="progress-bar-track" aria-hidden="true">
+            <div class="progress-bar-fill" id="progressBarFill"></div>
+          </div>
+          <div class="progress-stats">
+            <span><span class="progress-stat-dot" style="background:#34D399"></span>تم: <strong id="statSentInline">0</strong></span>
+            <span><span class="progress-stat-dot" style="background:#FBBF24"></span>متبقي: <strong id="statPendingInline">0</strong></span>
+            <span id="statSkippedWrap" hidden><span class="progress-stat-dot" style="background:#FB923C"></span>مؤجل: <strong id="statSkippedInline">0</strong></span>
+          </div>
+        </div>
+
+        <!-- Dynamic Hero Card (Next Volunteer / Empty / All Done) -->
+        <div id="heroContainer"></div>
+
+        <!-- Search & Filters -->
+        <div class="toolbar-card" id="queueToolbar" hidden>
+          <div class="search-box">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+            <input type="search" id="searchInput" class="search-input" placeholder="ابحث بالاسم أو الرقم أو اللجنة..." autocomplete="off" />
+            <button type="button" id="clearSearchBtn" class="search-clear" aria-label="مسح البحث" hidden>
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+            </button>
+          </div>
+          <div class="filter-chips" role="tablist" aria-label="تصفية المتطوعين">
+            <button type="button" class="chip active" data-filter="pending">متبقي <span class="chip-count" id="chipPendingCount">0</span></button>
+            <button type="button" class="chip" data-filter="all">الكل <span class="chip-count" id="chipAllCount">0</span></button>
+            <button type="button" class="chip" data-filter="sent">تم الإرسال <span class="chip-count" id="chipSentCount">0</span></button>
+            <button type="button" class="chip" data-filter="skipped">مؤجل <span class="chip-count" id="chipSkippedCount">0</span></button>
+          </div>
+        </div>
+
+        <!-- Queue List -->
+        <div id="contactsList" class="contacts-list"></div>
+      </section>
+
+      <!-- ================= TAB 2: الرسالة ================= -->
+      <section id="view-message" class="view" role="tabpanel" aria-label="الرسالة والقوالب">
+        <div class="card">
+          <div class="section-head">
+            <h2 class="section-title">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--brand)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+              نص رسالة الدعم
+            </h2>
+            <button type="button" class="text-link-btn" id="saveAsTemplateBtn">حفظ كقالب</button>
+          </div>
+
+          <label for="messageInput" class="sr-only">نص الرسالة</label>
+          <textarea id="messageInput" class="textarea" rows="6" placeholder="اكتب رسالتك هنا... مثلاً:&#10;أهلاً يا {الاسم_الأول} ❤️&#10;يارب تكون بخير..."></textarea>
+
+          <div class="flex items-center justify-between mt-8">
+            <span class="text-muted">اضغط لإضافة متغير يتغير لكل متطوع:</span>
+            <span class="text-muted ltr-num" id="msgCharCount">0 حرف</span>
+          </div>
+          <div class="chips-row">
+            <button type="button" class="var-chip" data-insert="{الاسم_الأول}">+ الاسم الأول</button>
+            <button type="button" class="var-chip" data-insert="{الاسم}">+ الاسم بالكامل</button>
+            <button type="button" class="var-chip" data-insert="{الملاحظة}">+ اللجنة/الملاحظة</button>
+            <button type="button" class="fmt-chip" data-wrap="*" title="خط عريض"><strong>B</strong></button>
+            <button type="button" class="fmt-chip" data-wrap="_" title="خط مائل"><em>I</em></button>
+            <button type="button" class="fmt-chip" data-wrap="~" title="خط في المنتصف"><s>S</s></button>
+          </div>
+        </div>
+
+        <!-- Attached Image Card -->
+        <div class="card">
+          <div class="section-head">
+            <h2 class="section-title">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--brand)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></svg>
+              صورة مرفقة (اختياري)
+            </h2>
+          </div>
+
+          <input type="file" id="imageFileInput" accept="image/*" hidden />
+
+          <div id="imagePickerEmpty" class="img-picker-area" role="button" tabindex="0">
+            <p style="margin:0 0 3px;font-weight:800;font-size:0.9rem;color:var(--brand-dark)">اختر صورة من جهازك</p>
+            <p style="margin:0;font-size:0.78rem;color:var(--ink-3)">بوستر أو تصميم إيفنت — تُحفظ على موبايلك للنسخ السريع</p>
+          </div>
+
+          <div id="attachedImageBox" class="attached-img-box" hidden>
+            <img id="attachedImagePreview" class="attached-img-preview" alt="معاينة الصورة المرفقة" />
+            <div class="attached-img-details">
+              <p class="attached-img-name" id="attachedImageName">image.jpg</p>
+              <p class="attached-img-size" id="attachedImageSize">0 KB</p>
+              <div class="attached-img-actions">
+                <button type="button" class="btn-xs primary" id="copyImageMsgTabBtn">نسخ الصورة</button>
+                <button type="button" class="btn-xs wa" id="shareImageMsgTabBtn">مشاركة لواتساب</button>
+                <button type="button" class="btn-xs" id="changeImageBtn">تغيير</button>
+                <button type="button" class="btn-xs" style="color:var(--danger)" id="removeImageBtn">حذف</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="honest-note">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg>
+            <span>على الآيفون، واتساب يفتح الشات <strong>والرسالة مكتوبة تلقائياً</strong>، لكن آبل وواتساب لا يسمحان بإرفاق صورة عبر الرابط مباشرة. عشان كده وفرنالك زر <strong>«نسخ الصورة»</strong> فتعمل <strong>Paste</strong> جوه الشات في ثانية، أو <strong>«مشاركة لواتساب»</strong>.</span>
+          </div>
+        </div>
+
+        <!-- Live WhatsApp Preview -->
+        <div class="card">
+          <div class="section-head">
+            <h2 class="section-title">معاينة حية كما ستصل</h2>
+            <span class="tag-chip" id="previewSamplePerson">مثال: أحمد</span>
+          </div>
+          <div class="wa-preview-box">
+            <div class="wa-preview-bubble">
+              <img id="previewBubbleImg" class="wa-preview-img" alt="" hidden />
+              <div id="previewBubbleText">اكتب رسالتك بالأعلى لتظهر المعاينة هنا...</div>
+              <span class="wa-preview-time">
+                الآن
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#53BDEB" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m2 12 5 5L18 6"/><path d="m9 12 5 5 8-11"/></svg>
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Saved Templates -->
+        <div class="card">
+          <div class="section-head">
+            <h2 class="section-title">قوالب رسائل جاهزة</h2>
+            <span class="text-muted" id="templatesCountLabel">0 قوالب</span>
+          </div>
+          <div id="templatesList" class="templates-list"></div>
+        </div>
+      </section>
+
+      <!-- ================= TAB 3: الأرقام ================= -->
+      <section id="view-import" class="view" role="tabpanel" aria-label="إضافة الأرقام">
+        <div class="segmented" role="tablist" aria-label="طريقة الإضافة">
+          <button type="button" class="seg-btn active" data-import-mode="paste">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/></svg>
+            لصق سريع
+          </button>
+          <button type="button" class="seg-btn" data-import-mode="file">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M12 18v-6m-3 3 3-3 3 3"/></svg>
+            ملف Excel
+          </button>
+          <button type="button" class="seg-btn" data-import-mode="single">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M19 8v6M22 11h-6"/></svg>
+            فرد واحد
+          </button>
+        </div>
+
+        <!-- Mode: Paste -->
+        <div id="importPanePaste" class="card">
+          <div class="section-head">
+            <h2 class="section-title">الصق من إكسيل أو واتساب</h2>
+            <button type="button" class="text-link-btn" id="loadSampleBtn">تجربة بمثال</button>
+          </div>
+          <p class="section-hint" style="margin-bottom:10px">
+            انسخ الأعمدة من شيت الإكسيل أو رسالة الجروب والصقها هنا مباشرة. التطبيق يتعرف تلقائياً على الاسم، الرقم المصري (حتى لو بدون 0 أو بأرقام عربية ٠١٠)، والملاحظة.
+          </p>
+          <textarea id="pasteInput" class="textarea" rows="7" placeholder="أحمد محمد	01012345678	لجنة الميديا&#10;سارة علي - 01234567890&#10;01122334455 عمر حسن&#10;٠١٥٥٦٦٧٧٨٨٩"></textarea>
+          <div class="flex gap-8 mt-12">
+            <button type="button" class="btn-soft" id="pasteFromClipboardBtn" style="flex:1">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/></svg>
+              لصق من الحافظة
+            </button>
+            <button type="button" class="btn-soft" id="clearPasteBtn">مسح</button>
+          </div>
+        </div>
+
+        <!-- Mode: File Upload -->
+        <div id="importPaneFile" class="card" hidden>
+          <div class="section-head">
+            <h2 class="section-title">استيراد ملف Excel أو CSV</h2>
+          </div>
+          <input type="file" id="excelFileInput" accept=".xlsx,.xls,.csv,.txt" hidden />
+          <div id="excelDropZone" class="file-drop-zone" role="button" tabindex="0">
+            <div class="file-drop-icon">
+              <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M8 13h2m4 0h2m-8 4h2m4 0h2"/></svg>
+            </div>
+            <p class="file-drop-title">اضغط لاختيار ملف Excel أو CSV</p>
+            <p class="file-drop-sub">يدعم ملفات .xlsx و .csv بالكامل بدون إنترنت</p>
+          </div>
+          <div id="excelFileInfo" class="honest-note" style="background:var(--brand-tint);border-color:#C6E2EB;color:var(--brand-dark)" hidden>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><path d="M22 4 12 14.01l-3-3"/></svg>
+            <span id="excelFileInfoText"></span>
+          </div>
+          <div id="sheetSelectorWrap" class="form-group mt-12" hidden>
+            <label for="sheetSelect" class="field-label">اختر الشيت (الورقة)</label>
+            <select id="sheetSelect" class="select"></select>
+          </div>
+        </div>
+
+        <!-- Mode: Single Contact -->
+        <div id="importPaneSingle" class="card" hidden>
+          <div class="section-head">
+            <h2 class="section-title">إضافة متطوع جديد</h2>
+          </div>
+          <form id="singleContactForm">
+            <div class="form-group">
+              <label for="singleNameInput" class="field-label">الاسم</label>
+              <input type="text" id="singleNameInput" class="input" placeholder="مثال: أحمد محمد" required />
+            </div>
+            <div class="form-group">
+              <label for="singlePhoneInput" class="field-label">رقم الموبايل / واتساب</label>
+              <input type="tel" id="singlePhoneInput" class="input ltr-num" placeholder="01012345678" inputmode="tel" required />
+            </div>
+            <div class="form-group">
+              <label for="singleNoteInput" class="field-label">اللجنة / ملاحظة <small>(اختياري)</small></label>
+              <input type="text" id="singleNoteInput" class="input" placeholder="مثال: لجنة الميديا أو متطوع جديد" />
+            </div>
+            <button type="submit" class="btn-primary btn-block">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+              إضافة للقائمة الحالية
+            </button>
+          </form>
+        </div>
+
+        <!-- Shared Parsed Preview Card -->
+        <div id="importPreviewCard" class="card" hidden>
+          <div class="section-head">
+            <h2 class="section-title">معاينة الأرقام المستخرجة</h2>
+          </div>
+          <div class="import-summary-pills" id="importSummaryPills"></div>
+          <div class="preview-list" id="importPreviewList"></div>
+
+          <div class="import-mode-row">
+            <label class="radio-card selected" id="modeAppendCard">
+              <input type="radio" name="importAction" value="append" checked />
+              <span>إضافة على الحالية</span>
+            </label>
+            <label class="radio-card" id="modeReplaceCard">
+              <input type="radio" name="importAction" value="replace" />
+              <span>استبدال القائمة</span>
+            </label>
+          </div>
+
+          <button type="button" class="btn-wa-primary" id="confirmImportBtn">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
+            <span id="confirmImportBtnText">إضافة 0 رقم والبدء بالإرسال</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- ================= TAB 4: القوائم والإعدادات ================= -->
+      <section id="view-settings" class="view" role="tabpanel" aria-label="القوائم والإعدادات">
+        <!-- Campaigns / Lists -->
+        <div class="card">
+          <div class="section-head">
+            <h2 class="section-title">قوائم التوزيع (الدفعات)</h2>
+            <button type="button" class="btn-xs primary" id="createListBtn">+ قائمة جديدة</button>
+          </div>
+          <div id="campaignsList"></div>
+        </div>
+
+        <!-- Reports & Export -->
+        <div class="card">
+          <div class="section-head">
+            <h2 class="section-title">التقرير والتصدير</h2>
+          </div>
+          <p class="section-hint" style="margin-bottom:10px">ابعت تقرير الإنجاز لليدر الملف على واتساب أو حمّل الملف كـ Excel CSV.</p>
+          <div class="action-grid">
+            <button type="button" class="btn-soft" id="copyReportBtn">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+              نسخ التقرير
+            </button>
+            <button type="button" class="btn-soft" id="exportCsvBtn">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5M12 15V3"/></svg>
+              تصدير CSV
+            </button>
+          </div>
+        </div>
+
+        <!-- WhatsApp Preferences -->
+        <div class="card">
+          <div class="section-head">
+            <h2 class="section-title">إعدادات واتساب</h2>
+          </div>
+
+          <div class="setting-row">
+            <div>
+              <p class="setting-title">طريقة فتح واتساب</p>
+              <p class="setting-desc">«واتساب المباشر» يفتح التطبيق فوراً بدون صفحة وسيطة على الآيفون</p>
+            </div>
+            <select id="waModeSelect" class="select" style="width:152px;height:40px;padding:0 10px;font-size:0.8rem;font-weight:700">
+              <option value="wame">wa.me (عام)</option>
+              <option value="app">واتساب المباشر</option>
+            </select>
+          </div>
+
+          <div class="setting-row">
+            <div>
+              <p class="setting-title">كود الدولة الافتراضي</p>
+              <p class="setting-desc">يُضاف تلقائياً للأرقام المحلية (مصر: 20)</p>
+            </div>
+            <input type="text" id="countryCodeInput" class="input ltr-num" style="width:82px;height:40px;text-align:center;font-weight:700" value="20" inputmode="numeric" maxlength="4" />
+          </div>
+
+          <div class="setting-row">
+            <div>
+              <p class="setting-title">تحديد «تم» عند فتح الشات</p>
+              <p class="setting-desc">ينقلك فوراً للمتطوع التالي مع زر تراجع سريع</p>
+            </div>
+            <input type="checkbox" id="autoMarkSentToggle" style="width:22px;height:22px;accent-color:var(--brand)" checked />
+          </div>
+        </div>
+
+        <!-- List Maintenance -->
+        <div class="card">
+          <div class="section-head">
+            <h2 class="section-title">إدارة القائمة الحالية</h2>
+          </div>
+          <div class="action-grid">
+            <button type="button" class="btn-soft" id="resetStatusesBtn">إعادة تعيين الحالة</button>
+            <button type="button" class="btn-soft" id="removeSentBtn">حذف المرسَل إليهم</button>
+          </div>
+          <button type="button" class="btn-danger-soft btn-block mt-8" id="clearListContactsBtn">مسح كل أرقام القائمة الحالية</button>
+        </div>
+
+        <!-- iOS Install Guide -->
+        <div class="card">
+          <div class="section-head">
+            <h2 class="section-title">تثبيت التطبيق على شاشة الآيفون</h2>
+          </div>
+          <ol class="install-steps">
+            <li>افتح رابط التطبيق في متصفح <bdi dir="ltr"><strong>Safari</strong></bdi> على الآيفون.</li>
+            <li>اضغط زر المشاركة <bdi dir="ltr"><strong>Share</strong></bdi> (المربع الخارج منه سهم لأعلى).</li>
+            <li>اختر <strong>إضافة إلى الشاشة الرئيسية</strong> (<bdi dir="ltr">Add to Home Screen</bdi>).</li>
+            <li>اضغط <strong>إضافة</strong> (<bdi dir="ltr">Add</bdi>) — هيظهر بأيقونته ويشتغل أوفلاين بالكامل.</li>
+          </ol>
+        </div>
+
+        <p class="footer-credit">صُنع بحب لملف الدعم والتواصل — صناع الحياة إسماعيلية</p>
+      </section>
+    </main>
+
+    <!-- Return from WhatsApp Floating Confirm Bar -->
+    <div id="returnBanner" class="return-banner" hidden>
+      <div class="return-banner-text">
+        <span id="returnBannerTitle">هل تم الإرسال لـ أحمد؟</span>
+        <small id="returnBannerSub">تم تحديده «تم» — تقدر ترجّعه متبقي لو ملغتش الإرسال</small>
+      </div>
+      <div class="return-banner-btns">
+        <button type="button" class="banner-btn undo" id="returnBannerUndo">رجّعه متبقي</button>
+        <button type="button" class="banner-btn ok" id="returnBannerOk">تمام ✓</button>
+      </div>
+    </div>
+
+    <!-- Bottom Tab Bar -->
+    <nav class="tabbar" role="tablist" aria-label="التنقل الرئيسي">
+      <button type="button" class="tab-btn active" data-tab="send" role="tab" aria-selected="true">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></svg>
+        <span>إرسال</span>
+        <span class="tab-badge" id="pendingTabBadge" hidden>0</span>
+      </button>
+      <button type="button" class="tab-btn" data-tab="message" role="tab" aria-selected="false">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+        <span>الرسالة</span>
+      </button>
+      <button type="button" class="tab-btn" data-tab="import" role="tab" aria-selected="false">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M19 8v6M22 11h-6"/></svg>
+        <span>الأرقام</span>
+      </button>
+      <button type="button" class="tab-btn" data-tab="settings" role="tab" aria-selected="false">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        <span>الإعدادات</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- Reusable Bottom-Sheet Modal -->
+  <div id="modalBackdrop" class="modal-backdrop" hidden>
+    <div class="modal-sheet" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+      <div class="sheet-handle"></div>
+      <div class="modal-head">
+        <h3 id="modalTitle" class="modal-title"></h3>
+        <button type="button" class="icon-btn" id="modalCloseBtn" aria-label="إغلاق">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <div id="modalBody"></div>
+    </div>
+  </div>
+
+  <!-- Toast Stack -->
+  <div id="toastContainer" class="toast-container" aria-live="polite"></div>
+
+  <!-- Local Offline Excel Parser -->
+  <script src="./vendor/xlsx.mini.min.js" defer></script>
+  <!-- Main App Logic -->
+  <script src="./app.js" defer></script>
+</body>
+</html>
